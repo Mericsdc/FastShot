@@ -25,6 +25,7 @@ public sealed class RecordingSession
     Rectangle? borderShape;
     CanvasView? canvas;
     RecordingHud? hudView;
+    PanelDrag? hudDrag;
     CaptureProject? project;
     VideoWriter? writer;
     AudioMixer? mixer;
@@ -378,11 +379,12 @@ public sealed class RecordingSession
         hudView = new RecordingHud(this);
         hud = new PanelWindow(hudView.Root, new Native.RECT(0, 0, 10, 10), transparent: true, activatable: false);
         hud.ExcludeFromCapture();
+        hudDrag = new PanelDrag(hud, PlaceHud);
         PlaceHud();
         hud.Show(activate: false);
     }
 
-    /// <summary>Below the region when there's room, otherwise above, otherwise inside its bottom edge.</summary>
+    /// <summary>Below the region when there's room, otherwise above, otherwise inside its bottom edge; or where the user dragged it.</summary>
     public void PlaceHud()
     {
         if (hud is null || hudView is null) return;
@@ -391,6 +393,11 @@ public sealed class RecordingSession
         hudView.Root.Measure(new Size(work.Width / s, work.Height / s));
         var width = (int)Math.Ceiling(hudView.Root.DesiredSize.Width * s);
         var height = (int)Math.Ceiling(hudView.Root.DesiredSize.Height * s);
+        if (hudDrag is { Moved: true })
+        {
+            hud.SetBounds(hudDrag.Place(width, height));
+            return;
+        }
         var region = Request.PixelRect;
         var gap = (int)(6 * s);
         var x = region.Left + (region.Width - width) / 2;
@@ -424,7 +431,7 @@ public sealed class RecordingSession
             drawPanel.Activate();
             canvas.Focus();
             Keyboard.Focus(canvas);
-            canvas.Cursor = Cursors.Cross;
+            canvas.Cursor = Controller.ToolCursor ?? Cursors.Cross;
         }
         else
         {
@@ -514,6 +521,7 @@ public sealed class RecordingHud
         Refresh();
 
         var row = new StackPanel { Orientation = Orientation.Horizontal };
+        row.Children.Add(PanelDrag.Grip());
         row.Children.Add(dot);
         row.Children.Add(time);
         row.Children.Add(pause);

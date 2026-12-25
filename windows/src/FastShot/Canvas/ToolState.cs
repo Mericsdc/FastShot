@@ -10,6 +10,9 @@ public static class EditorTools
     public static readonly EditorTool[] Live =
         [EditorTool.Pen, EditorTool.Arrow, EditorTool.Rectangle, EditorTool.Ellipse, EditorTool.Marker, EditorTool.Text, EditorTool.Step];
 
+    /// <summary>Tools for one stroke after another: a finished stroke is not selected, so its box and knobs never get in the way of the next.</summary>
+    public static bool IsFreehand(this EditorTool tool) => tool is EditorTool.Pen or EditorTool.Marker;
+
     public static AnnotationKind? Kind(this EditorTool tool) => tool switch
     {
         EditorTool.Pen => AnnotationKind.pen,
@@ -82,6 +85,7 @@ public sealed class ToolState
     /// <summary>Raised after any property changes, for toolbars to refresh.</summary>
     public event Action? Changed;
     public Action<StyleChange>? OnStyleChange { get; set; }
+    public Action? OnToolChange { get; set; }
 
     EditorTool tool;
     RGBAColor color;
@@ -98,7 +102,7 @@ public sealed class ToolState
     public EditorTool Tool
     {
         get => tool;
-        set { if (tool == value) return; tool = value; Changed?.Invoke(); }
+        set { if (tool == value) return; tool = value; OnToolChange?.Invoke(); Changed?.Invoke(); }
     }
 
     public RGBAColor Color

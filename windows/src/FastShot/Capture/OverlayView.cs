@@ -10,7 +10,9 @@ public sealed class OverlayView : Canvas
     public ScreenShot Shot { get; }
     /// <summary>Device pixels per DIP on this monitor.</summary>
     public double Scale { get; private set; }
-    public List<Rect> WindowRects { get; set; } = [];
+    public List<(IntPtr Handle, Rect Rect)> Windows { get; set; } = [];
+    /// <summary>The window the selection was taken from by clicking it; none once the selection is changed.</summary>
+    public IntPtr SelectedWindow { get; private set; }
     public Rect? Selection { get; private set; }
     public CanvasView? CanvasView { get; private set; }
     FrameworkElement? palette, actionBar;
@@ -22,7 +24,7 @@ public sealed class OverlayView : Canvas
     Rect dragOriginal;
     AnnotationHandle dragHandle;
     Point? mouse;
-    Rect? hover;
+    (IntPtr Handle, Rect Rect)? hover;
     bool overridingCursor;
 
     static readonly Brush dim = Theme.Frozen(Color.FromArgb(0x73, 0, 0, 0));
@@ -81,6 +83,7 @@ public sealed class OverlayView : Canvas
     {
         RemoveChrome();
         Selection = null;
+        SelectedWindow = IntPtr.Zero;
         phase = Phase.Idle;
         InvalidateVisual();
     }
@@ -91,7 +94,7 @@ public sealed class OverlayView : Canvas
     {
         dc.DrawImage(Shot.Image, Bounds);
         var showHover = IsIdle && !IsOtherScreenActive;
-        var highlight = Selection ?? (showHover ? hover : null);
+        var highlight = Selection ?? (showHover ? hover?.Rect : null);
         System.Windows.Media.Geometry shade = new RectangleGeometry(Bounds);
         if (highlight is { } h) shade = new CombinedGeometry(GeometryCombineMode.Exclude, shade, new RectangleGeometry(h));
         dc.DrawGeometry(dim, null, shade);
@@ -101,7 +104,7 @@ public sealed class OverlayView : Canvas
             DrawFrame(dc, selection, handles: !IsChoosing);
             DrawSizeLabel(dc, selection);
         }
-        else if (showHover && hover is { } hovered)
+        else if (showHover && hover?.Rect is { } hovered)
         {
             dc.DrawRectangle(null, new Pen(Theme.Accent, 3 * Px), hovered.Inset(1.5 * Px, 1.5 * Px));
             DrawSizeLabel(dc, hovered);
@@ -217,6 +220,8 @@ public sealed class OverlayView : Canvas
     AnnotationHandle? SelectionHandle(Point p)
     {
         if (Selection is not { } r) return null;
+        // While drawing, a stroke may start right at the edge; the region is then resized from outside its frame.
+        if (session.Tools.Tool != EditorTool.Select && r.ContainsPoint(p)) return null;
         foreach (var (handle, point) in SelectionHandles(r))
             if (Geo.Distance(point, p) <= 8) return handle;
         const double edge = 4;
@@ -264,6 +269,7 @@ public sealed class OverlayView : Canvas
         var r = Snap(rect);
         var old = Selection;
         Selection = r;
+        SelectedWindow = IntPtr.Zero;
         if (CanvasView is { } canvas && old is { } previous)
         {
             // Annotations belong to the screen content, so they stay put while the frame moves.
@@ -358,8 +364,7 @@ public sealed class OverlayView : Canvas
         mouse = p;
         if (IsIdle)
         {
-            var newHover = WindowRects.Cast<Rect?>().FirstOrDefault(r => r!.Value.ContainsPoint(p));
-            hover = newHover;
+            hover = Windows.Cast<(IntPtr Handle, Rect Rect)?>().FirstOrDefault(w => w!.Value.Rect.ContainsPoint(p));
         }
         if (IsChoosing || IsIdle) InvalidateVisual();
         UpdateCursor(p);
@@ -409,7 +414,8 @@ public sealed class OverlayView : Canvas
                 if (!moved || (Selection?.Width ?? 0) < 4 || (Selection?.Height ?? 0) < 4)
                 {
                     // A click picks the window under the pointer, or the whole screen.
-                    Selection = Snap(hover ?? Bounds);
+                    Selection = Snap(hover?.Rect ?? Bounds);
+                    SelectedWindow = hover?.Handle ?? IntPtr.Zero;
                 }
                 phase = Phase.Selected;
                 InstallChrome();

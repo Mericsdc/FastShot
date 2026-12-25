@@ -59,6 +59,23 @@ jobs:
       - name: Run Windows regression tests
         run: dotnet test windows/FastShot.slnx -c Release --logger "trx;LogFileName=windows-tests.trx"
 
+      # Real keys, wheel and windows on the runner's desktop; never in the way of a release.
+      - name: Desktop tests
+        if: github.event_name == 'workflow_dispatch' && !inputs.publish
+        env:
+          FASTSHOT_TEST_DESKTOP: 1
+          FASTSHOT_LAYOUT_PREVIEW: ${{ github.workspace }}/out/desktop
+        run: dotnet test windows/FastShot.slnx -c Release --no-build --filter "FullyQualifiedName~DesktopTests" --logger "console;verbosity=detailed"
+
+      - name: Keep the desktop pictures
+        if: always() && github.event_name == 'workflow_dispatch' && !inputs.publish
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-tests
+          path: out/desktop
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Version from the tag
         id: version
         env:

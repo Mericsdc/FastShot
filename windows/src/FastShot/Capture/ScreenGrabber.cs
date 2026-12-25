@@ -13,6 +13,9 @@ public sealed class ScreenShot
     public int Height => Image.PixelHeight;
 }
 
+/// <summary>An app window that was visible when the shortcut fired, in physical screen pixels.</summary>
+public readonly record struct ScreenWindow(IntPtr Handle, Native.RECT Bounds);
+
 public static class ScreenGrabber
 {
     public static List<ScreenShot> CaptureAll()
@@ -35,12 +38,19 @@ public static class ScreenGrabber
     static readonly HashSet<string> shellClasses =
         ["Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "Windows.UI.Core.CoreWindow", "XamlExplorerHostIslandWindow"];
 
+    /// <summary>The desktop, the taskbar and Windows' own full-screen surfaces.</summary>
+    public static bool IsShell(IntPtr hwnd)
+    {
+        var name = new StringBuilder(256);
+        Native.GetClassName(hwnd, name, name.Capacity);
+        return shellClasses.Contains(name.ToString());
+    }
+
     /// <summary>Normal app windows, front to back, in physical screen pixels (without the invisible resize borders).</summary>
-    public static List<Native.RECT> WindowRects()
+    public static List<ScreenWindow> Windows()
     {
         var own = (uint)Environment.ProcessId;
-        var rects = new List<Native.RECT>();
-        var className = new StringBuilder(256);
+        var windows = new List<ScreenWindow>();
         Native.EnumWindows((hwnd, _) =>
         {
             if (!Native.IsWindowVisible(hwnd) || Native.IsIconic(hwnd)) return true;
@@ -48,15 +58,13 @@ public static class ScreenGrabber
             if (pid == own) return true;
             if ((Native.ExStyle(hwnd) & Native.WS_EX_TOOLWINDOW) != 0) return true;
             if (Native.DwmGetWindowAttribute(hwnd, Native.DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0) return true;
-            className.Clear();
-            Native.GetClassName(hwnd, className, className.Capacity);
-            if (shellClasses.Contains(className.ToString())) return true;
+            if (IsShell(hwnd)) return true;
             if (Native.GetWindowTextLength(hwnd) == 0) return true;
             if (Native.DwmGetWindowAttribute(hwnd, Native.DWMWA_EXTENDED_FRAME_BOUNDS, out Native.RECT rect, System.Runtime.InteropServices.Marshal.SizeOf<Native.RECT>()) != 0)
                 Native.GetWindowRect(hwnd, out rect);
-            if (rect.Width > 40 && rect.Height > 40) rects.Add(rect);
+            if (rect.Width > 40 && rect.Height > 40) windows.Add(new ScreenWindow(hwnd, rect));
             return true;
         }, IntPtr.Zero);
-        return rects;
+        return windows;
     }
 }

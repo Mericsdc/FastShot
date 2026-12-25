@@ -5,7 +5,7 @@ public static class ScrollingCaptureLayout
 {
     public readonly record struct Placement(Rect Toolbar, Rect Preview);
 
-    public static Placement Place(Rect selection, Rect work, Size toolbar, Size preview, double gap)
+    public static Placement Place(Rect selection, Rect work, Size toolbar, Size preview, double gap, Point? movedTo = null)
     {
         Rect Fit(double x, double y, Size size)
         {
@@ -15,7 +15,7 @@ public static class ScrollingCaptureLayout
         var y = selection.Bottom + gap;
         if (y + toolbar.Height > work.Bottom)
             y = selection.Top - toolbar.Height - gap >= work.Top ? selection.Top - toolbar.Height - gap : work.Bottom - toolbar.Height - gap;
-        var bar = Fit(selection.Left + (selection.Width - toolbar.Width) / 2, y, toolbar);
+        var bar = movedTo is { } place ? Fit(place.X, place.Y, toolbar) : Fit(selection.Left + (selection.Width - toolbar.Width) / 2, y, toolbar);
         var x = selection.Left - preview.Width - gap;
         if (x < work.Left) x = selection.Right + gap;
         if (x + preview.Width > work.Right) x = work.Right - preview.Width - gap;
@@ -49,6 +49,7 @@ public sealed class ScrollingCaptureHud
         finish = MakeButton("Bitir", finishCapture, true); finish.IsEnabled = false;
         row.Children.Add(automatic); row.Children.Add(preview); row.Children.Add(MakeButton("Vazgeç", cancel)); row.Children.Add(finish);
         var heading = new DockPanel { Margin = new Thickness(3, 0, 3, 6) };
+        heading.Children.Add(PanelDrag.Grip());
         DockPanel.SetDock(dimensions, Dock.Right); heading.Children.Add(dimensions);
         heading.Children.Add(new TextBlock { Text = "KAYDIRMALI YAKALAMA", Foreground = p.Secondary, FontSize = 10, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 15, 0) });
         var stack = new StackPanel(); stack.Children.Add(heading); stack.Children.Add(status); stack.Children.Add(row);

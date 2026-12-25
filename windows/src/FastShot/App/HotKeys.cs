@@ -115,6 +115,8 @@ public sealed class HotKeyCenter
 
     readonly HwndSource source;
     readonly Dictionary<int, Action> handlers = [];
+    readonly PrintScreenHook printScreen;
+    readonly Dictionary<KeyCombo, Action> printScreenHandlers = [];
     int nextId = 1;
     int suspensions;
 
@@ -124,6 +126,7 @@ public sealed class HotKeyCenter
     {
         source = new HwndSource(new HwndSourceParameters(WindowTitle) { ParentWindow = Native.HWND_MESSAGE, WindowStyle = 0, Width = 0, Height = 0 });
         source.AddHook(Hook);
+        printScreen = new PrintScreenHook(source.Dispatcher);
     }
 
     public static uint ReopenMessage { get; } = Native.RegisterWindowMessage("FastShot.Reopen");
@@ -160,19 +163,24 @@ public sealed class HotKeyCenter
         return IntPtr.Zero;
     }
 
-    /// <summary>Returns false when another app already owns the combination.</summary>
+    /// <summary>Returns false when another app already owns the combination. Print Screen is also watched directly, so it works
+    /// even then, unless the user gave it to Windows' Snipping Tool.</summary>
     public bool Register(KeyCombo combo, Action handler)
     {
         var id = nextId++;
-        if (!Native.RegisterHotKey(source.Handle, id, combo.Modifiers | Native.MOD_NOREPEAT, combo.VirtualKey)) return false;
-        handlers[id] = handler;
-        return true;
+        var registered = Native.RegisterHotKey(source.Handle, id, combo.Modifiers | Native.MOD_NOREPEAT, combo.VirtualKey);
+        if (registered) handlers[id] = handler;
+        if (!PrintScreenHook.Covers(combo) || PrintScreenSetting.OpensSnippingTool) return registered;
+        printScreenHandlers[combo] = handler;
+        return printScreen.Watch(new(printScreenHandlers)) || registered;
     }
 
     public void UnregisterAll()
     {
         foreach (var id in handlers.Keys) Native.UnregisterHotKey(source.Handle, id);
         handlers.Clear();
+        printScreenHandlers.Clear();
+        printScreen.Watch([]);
     }
 
     public void SetFailed(IEnumerable<KeyCombo> failed)
@@ -183,11 +191,15 @@ public sealed class HotKeyCenter
     }
 
     /// <summary>Releases every shortcut so its keys reach the app normally: while a shortcut is being
-    /// recorded, or while the capture overlay uses shortcuts of its own. Calls nest.</summary>
-    public void Suspend()
+    /// recorded, or while the capture overlay uses shortcuts of its own. Calls nest.
+    /// Print Screen can keep another meaning meanwhile: <paramref name="onPrintScreen"/>.</summary>
+    public void Suspend(Action? onPrintScreen = null)
     {
         suspensions++;
-        if (suspensions == 1) UnregisterAll();
+        if (suspensions != 1) return;
+        var keys = printScreenHandlers.Keys.ToList();
+        UnregisterAll();
+        if (onPrintScreen is not null) printScreen.Watch(keys.ToDictionary(key => key, _ => onPrintScreen));
     }
 
     public void Resume()

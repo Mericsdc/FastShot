@@ -29,6 +29,7 @@ public static class Native
     public const int SRCCOPY = 0x00CC0020, CAPTUREBLT = 0x40000000;
     public const int HALFTONE = 4;
     public const int CURSOR_SHOWING = 1;
+    public const uint GA_ROOT = 2, GA_ROOTOWNER = 3;
     public const uint DI_NORMAL = 3;
     public const uint ASFW_ANY = unchecked((uint)-1);
     [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int key);
@@ -184,6 +185,10 @@ public static class Native
     public static void ForceForeground(IntPtr hwnd)
     {
         if (GetForegroundWindow() == hwnd) return;
+        SetForegroundWindow(hwnd);
+        if (GetForegroundWindow() == hwnd) return;
+        // Windows lets the program with the latest input come to the front; an empty mouse event counts as that.
+        SendInput(1, [new MOUSE_INPUT()], Marshal.SizeOf<MOUSE_INPUT>());
         SetForegroundWindow(hwnd);
         if (GetForegroundWindow() == hwnd) return;
         var foreground = GetForegroundWindow();

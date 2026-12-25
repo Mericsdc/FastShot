@@ -24,7 +24,7 @@ macOS sürümünün (bu deponun kökü, [Mericsdc/FastShot](https://github.com/M
 
 Kısayolları değiştirmek için bildirim alanındaki FastShot simgesine tıklayın › **Ayarlar…** › Kısayollar. FastShot'ı Başlat menüsünden veya exe'ye çift tıklayarak yeniden açtığınızda da ayarlar açılır.
 
-**Print Screen tuşu:** Windows 11'de Print Screen varsayılan olarak Ekran Alıntısı Aracı'nı açar ve FastShot'a ulaşmaz. Ayarlar › Kısayollar › "Windows'un Print Screen tuşu" bölümündeki **FastShot'a ver** düğmesi bu Windows seçeneğini kapatır; **Windows'a geri ver** eski hâline döndürür. Başka bir uygulama (ör. başka bir ekran görüntüsü aracı) tuşu tutuyorsa ayarlarda turuncu bir uyarı görünür.
+**Print Screen tuşu:** Windows 11'de Print Screen varsayılan olarak Ekran Alıntısı Aracı'nı açar ve FastShot'a ulaşmaz. Ayarlar › Kısayollar › "Windows'un Print Screen tuşu" bölümündeki **FastShot'a ver** düğmesi bu Windows seçeneğini kapatır; **Windows'a geri ver** eski hâline döndürür. FastShot tuşu doğrudan izlediği için öndeki program ne olursa olsun, tuşu başka bir uygulama tutsa bile çalışır; tuşu Windows'a verdiyseniz FastShot karışmaz. Yakalama ekranı başka bir programın arkasında kalırsa Print Screen onu yeniden öne getirir.
 
 ### Metni çevir
 
@@ -81,7 +81,7 @@ Her şey Windows'un kendi motorlarıyla yapılır: görüntüler için WIC, vide
 
 ### Çizim araçları
 
-V seç/taşı · P kalem · L çizgi · A ok · R dikdörtgen · O elips · M işaretleyici · T metin · B bulanıklaştır (piksel) · N numara
+V seç/taşı · P kalem (kalem ve işaretleyici çizgileri çizilince seçilmez; geri almak için Ctrl+Z, seçmek için V) · L çizgi · A ok · R dikdörtgen · O elips · M işaretleyici · T metin · B bulanıklaştır (piksel) · N numara
 
 - Her çizim sonradan seçilebilir, taşınabilir, boyutlandırılabilir, rengi/kalınlığı değiştirilebilir; **Delete** siler, **Ctrl+Z** / **Ctrl+Y** (veya Ctrl+Shift+Z) geri al / yinele
 - Shift ile çizgi ve ok 45°'ye, dikdörtgen ve elips kare/daireye kilitlenir
@@ -95,7 +95,7 @@ Sabitlenen görüntü diğer pencerelerin üstünde kalır. Sürükleyerek taş�
 
 - Kayıt çubuğundaki **Duraklat / Devam et**, ses ve görüntüye birlikte ara verir. Arada geçen süre çıktı videoya eklenmez; duraklatılmış kayıt da **Bitir** ile kaydedilebilir.
 - Ayarlar › Video › **Videoda fare tıklamalarını vurgula** isteğe bağlı sarı halkalar ekler. Halkalar zamanlı çizim katmanlarıdır; düzenleyicide değiştirilebilir veya silinebilir.
-- Kayıt sırasında kontrol çubuğundaki kalemle ekrana canlı çizebilirsin. Bu çizimler videoya gömülmez; çizildikleri anın zaman bilgisiyle düzenlenebilir katman olarak saklanır. Kayıt çerçevesi, kontrol çubuğu ve çizim katmanı kayda girmez.
+- Kayıt sırasında kontrol çubuğundaki kalemle ekrana canlı çizebilirsin. Bu çizimler videoya gömülmez; çizildikleri anın zaman bilgisiyle düzenlenebilir katman olarak saklanır. Kayıt çerçevesi, kontrol çubuğu ve çizim katmanı kayda girmez. Kontrol çubuğu sol ucundaki tutamaçtan veya boş yerinden sürüklenerek taşınır.
 - Sistem sesi (hoparlörden çıkan ses) ve mikrofon ayrı ayrı açılıp kapatılır; ikisi aynı anda açıksa tek ses izinde karışır.
 - Video düzenleyicide oynatma çubuğunu istediğin ana getirip çiz; zaman çizelgesindeki çubukların uçlarını sürükleyerek çizimin ne zaman görünüp kaybolacağını ayarla.
 - **Boşluk** oynat/duraklat · **I** / **O** kırpma başlangıç/bitiş · **[** / **]** seçili çizimi oynatma çubuğunda başlat/bitir · **←/→** kare kare (Shift ile 1 sn)
@@ -103,9 +103,9 @@ Sabitlenen görüntü diğer pencerelerin üstünde kalır. Sürükleyerek taş�
 
 ### Kaydırmalı ekran görüntüsü
 
-Bildirim alanı menüsünde **Kaydırmalı ekran görüntüsü…** seçin veya ekran görüntüsü seçimini yaptıktan sonra **Ctrl+J** kullanın. Yalnızca kayan içerik alanını seçip yakalamayı başlatın. Sayfayı fare tekerleği, dokunmatik yüzey veya kaydırma çubuğuyla aşağı kaydırın; kenardaki canlı önizleme birleşen görüntüyü gösterir. **Bitir / Enter** sonucu düzenleyicide açar; **Vazgeç / Esc** yakalamayı iptal eder. **Önizlemeyi gizle** ile önizleme kapatılıp tekrar açılabilir.
+Bildirim alanı menüsünde **Kaydırmalı ekran görüntüsü…** seçin veya ekran görüntüsü seçimini yaptıktan sonra **Ctrl+J** kullanın. Pencereye tıklayın veya bir alan seçip yakalamayı başlatın; seçimin içinde yalnızca bir bölüm kayıyorsa FastShot o bölümü kendisi bulur, yan menü gibi sabit kenarları sonuçtan kırpar. Sayfayı fare tekerleği, dokunmatik yüzey veya kaydırma çubuğuyla aşağı kaydırın; kenardaki canlı önizleme birleşen görüntüyü gösterir. **Bitir / Enter** sonucu düzenleyicide açar; **Vazgeç / Esc** yakalamayı iptal eder. **Önizlemeyi gizle** ile önizleme kapatılıp tekrar açılabilir.
 
-**Otomatik kaydır** isteğe bağlıdır; fareyi hareket ettirince otomatik kaydırma durur ve elle devam edilebilir. Sayfa sonunda yakalama açık kalır. Yukarı kaydırıp yakalanan bölüme dönmek satırları tekrarlamaz. Fazla hızlı kaydırmada veya eşleşmeyen içerikte önizleme korunur: yavaşlayın veya son yakalanan bölüme dönün. Hedef pencere odağını kaybeder, taşınır veya boyutu değişirse yeni kare ekleme bekletilir; pencereyi eski konumuna getirip devam edebilirsiniz. Sabit başlık ve araç çubuklarını seçimin dışında bırakın. Sınırlar: 32.767 piksel yükseklik ve 128 MB görüntü verisi. Yatay kaydırma desteklenmez; kaydırılan uygulamanın içeriği görüntülenebilir ve normal kullanıcı yetkisinde olmalıdır.
+**Otomatik kaydır** isteğe bağlıdır; pencere seçilmemiş olsa da seçimin içinde kayan yeri arar. Fareyi hareket ettirince otomatik kaydırma durur ve elle devam edilebilir. Sayfa sonunda yakalama açık kalır. Yukarı kaydırıp yakalanan bölüme dönmek satırları tekrarlamaz. Fazla hızlı kaydırmada veya eşleşmeyen içerikte önizleme korunur: yavaşlayın veya son yakalanan bölüme dönün. Hedef pencere taşınır veya üstü örtülürse yeni kare ekleme bekletilir; eski hâline getirip devam edebilirsiniz. Denetim çubuğu sürüklenerek taşınabilir. Sınırlar: 32.767 piksel yükseklik ve 128 MB görüntü verisi. Yatay kaydırma desteklenmez; kaydırılan uygulamanın içeriği görüntülenebilir ve normal kullanıcı yetkisinde olmalıdır.
 
 ### Ardışık yakalama kuyruğu
 

@@ -48,6 +48,7 @@ public sealed class AnnotationController
     {
         Tools = tools;
         tools.OnStyleChange = ApplyStyle;
+        tools.OnToolChange = () => { if (tools.Tool.IsFreehand() && SelectedId is not null) Select(null); };
     }
 
     // MARK: Reading
@@ -57,6 +58,8 @@ public sealed class AnnotationController
     public Annotation? Find(Guid id) => Annotations.FirstOrDefault(a => a.Id == id);
 
     public bool IsDragging => drag != DragKind.None;
+    /// <summary>A new mark is being drawn right now.</summary>
+    public bool IsCreating => drag == DragKind.Creating;
 
     /// <summary>Marks to paint now: on a video canvas only those alive at the playhead.</summary>
     public List<Annotation> Visible
@@ -247,14 +250,16 @@ public sealed class AnnotationController
 
     public MouseResult MouseDown(Point p, int clickCount, double tolerance)
     {
-        var hit = HitTest(p, tolerance);
+        // A pen draws wherever it is put down, also on another mark or its knobs.
+        var freehand = Tools.Tool.IsFreehand();
+        var hit = freehand ? null : HitTest(p, tolerance);
         if (clickCount >= 2 && hit is { } doubleHit && Find(doubleHit)?.Kind == AnnotationKind.text)
         {
             Select(doubleHit);
             BeginTextEditing(doubleHit);
             return MouseResult.Handled;
         }
-        if (Selected is { } selected && HandleAt(p, tolerance * 1.5) is { } handle)
+        if (!freehand && Selected is { } selected && HandleAt(p, tolerance * 1.5) is { } handle)
         {
             RegisterUndo();
             drag = DragKind.Resizing;
@@ -289,7 +294,7 @@ public sealed class AnnotationController
         RegisterUndo();
         var annotation = MakeAnnotation(kind, p);
         Annotations.Add(annotation);
-        Select(annotation.Id);
+        Select(freehand ? null : annotation.Id);
         switch (kind)
         {
             case AnnotationKind.text:
@@ -403,19 +408,24 @@ public sealed class AnnotationController
 
     public Cursor? CursorAt(Point p, double tolerance)
     {
+        if (Tools.Tool.IsFreehand()) return ToolCursor;
         if (HandleAt(p, tolerance * 1.5) is { } handle) return CursorFor(handle);
         if (HitTest(p, tolerance) is { } hit)
         {
             if (Tools.Tool == EditorTool.Text && Find(hit)?.Kind == AnnotationKind.text) return Cursors.IBeam;
             if (Tools.Tool == EditorTool.Select || hit == SelectedId) return Cursors.SizeAll;
         }
-        return Tools.Tool switch
-        {
-            EditorTool.Select => null,
-            EditorTool.Text => Cursors.IBeam,
-            _ => Cursors.Cross,
-        };
+        return ToolCursor;
     }
+
+    /// <summary>The cursor of the current tool on empty canvas; null for the select tool.</summary>
+    public Cursor? ToolCursor => Tools.Tool switch
+    {
+        EditorTool.Select => null,
+        EditorTool.Text => Cursors.IBeam,
+        EditorTool.Pixelate or EditorTool.Step => Cursors.Cross,
+        _ => Cursors.Pen,
+    };
 
     public static Cursor CursorFor(AnnotationHandle handle) => handle switch
     {

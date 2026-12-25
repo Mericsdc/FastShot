@@ -230,15 +230,16 @@ public sealed class AppController
 
     void StartCapture(CaptureSession.CaptureMode mode)
     {
+        if (capture is { } open) open.BringToFront();
         if (quitting || capture is not null || scrolling is not null || startingCapture) { if (mode == CaptureSession.CaptureMode.Queue) captureQueue?.ReturnToQueue(); return; }
         if (mode == CaptureSession.CaptureMode.Video && recording is not null) return;
         startingCapture = true;
         try
         {
-            var rects = ScreenGrabber.WindowRects();
+            var windows = ScreenGrabber.Windows();
             var shots = ScreenGrabber.CaptureAll();
             if (shots.Count == 0) { if (mode == CaptureSession.CaptureMode.Queue) captureQueue?.ReturnToQueue(); return; }
-            var session = new CaptureSession(mode, shots, rects);
+            var session = new CaptureSession(mode, shots, windows);
             session.OnFinish = finished =>
             {
                 if (capture == finished) capture = null;
@@ -251,12 +252,14 @@ public sealed class AppController
             session.OnOpenEditor = OpenEditor;
             capture = session;
             // The overlay's own shortcuts (Ctrl+C, Ctrl+S…) must not be swallowed by global ones.
-            HotKeyCenter.Shared.Suspend();
+            // Print Screen brings back an overlay that another program has covered.
+            HotKeyCenter.Shared.Suspend(session.BringToFront);
             session.Begin();
         }
         catch (Exception error)
         {
-            capture = null;
+            // Also closes what is open of the overlay and gives the shortcuts back.
+            capture?.Cancel();
             Output.ShowError(error, "Ekran görüntüsü alınamadı");
             if (mode == CaptureSession.CaptureMode.Queue) captureQueue?.ReturnToQueue();
         }

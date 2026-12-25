@@ -155,6 +155,8 @@ public sealed class CanvasView : Canvas
 
     void DrawSelectionChrome(DrawingContext dc)
     {
+        // The box and knobs would only cover what is being drawn.
+        if (Controller.IsCreating) return;
         if (Controller.Selected is not { } a || a.Id == editingId || !Controller.Visible.Any(v => v.Id == a.Id)) return;
         if (!a.UsesEndpoints)
         {

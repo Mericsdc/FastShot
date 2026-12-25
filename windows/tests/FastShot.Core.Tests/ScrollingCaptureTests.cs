@@ -182,4 +182,16 @@ public class ScrollingCaptureTests
         var layout = ScrollingCaptureLayout.Place(work, work, new Size(600, 110), new Size(200, 400), 10);
         Assert.True(work.Contains(layout.Toolbar)); Assert.True(layout.Preview.IsEmpty);
     }
+
+    [Fact]
+    public void MovedToolbarStaysWhereItWasDroppedAndWholeOnScreen()
+    {
+        var selection = new Rect(400, 100, 900, 600); var work = new Rect(0, 0, 1600, 1000);
+        Rect Bar(double x, double y) => ScrollingCaptureLayout.Place(selection, work, new Size(500, 100), new Size(200, 400), 10, new Point(x, y)).Toolbar;
+        Assert.Equal(new Rect(30, 20, 500, 100), Bar(30, 20));
+        Assert.Equal(new Rect(1100, 900, 500, 100), Bar(1500, 990));
+        // A bar that grew (the drawing tools opened) near the right edge moves back in, also on a screen left of the main one.
+        var kept = PanelDrag.Inside(new(-200, 50, 400, 100), new(-1920, 0, 0, 1040));
+        Assert.Equal((-600, 50, 0, 100), (kept.Left, kept.Top, kept.Right, kept.Bottom));
+    }
 }

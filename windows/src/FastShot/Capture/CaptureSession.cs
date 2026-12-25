@@ -1,7 +1,8 @@
 namespace FastShot;
 
-/// <summary>A region of one monitor chosen for recording: DIPs relative to the monitor's top-left corner.</summary>
-public sealed record RecordRequest(MonitorInfo Monitor, Rect Rect, double Scale)
+/// <summary>A region of one monitor chosen for recording: DIPs relative to the monitor's top-left corner,
+/// and the window it was taken from when the user clicked one.</summary>
+public sealed record RecordRequest(MonitorInfo Monitor, Rect Rect, double Scale, IntPtr Window = default)
 {
     /// <summary>The region in physical screen pixels.</summary>
     public Native.RECT PixelRect
@@ -31,7 +32,7 @@ public sealed class CaptureSession
     public Action<CaptureProject>? OnOpenEditor { get; set; }
 
     readonly List<ScreenShot> shots;
-    readonly List<Native.RECT> windowRects;
+    readonly List<ScreenWindow> windows;
     readonly List<(PanelWindow window, OverlayView view)> overlays = [];
     readonly IntPtr previousWindow = Native.GetForegroundWindow();
     CaptureProject? project;
@@ -39,11 +40,11 @@ public sealed class CaptureSession
 
     public OverlayView? ActiveView { get; private set; }
 
-    public CaptureSession(CaptureMode mode, List<ScreenShot> shots, List<Native.RECT> windowRects)
+    public CaptureSession(CaptureMode mode, List<ScreenShot> shots, List<ScreenWindow> windows)
     {
         Mode = mode;
         this.shots = shots;
-        this.windowRects = windowRects;
+        this.windows = windows;
         Controller = new AnnotationController(Tools);
     }
 
@@ -56,21 +57,33 @@ public sealed class CaptureSession
             var scale = window.Scale;
             if (Math.Abs(scale - view.Scale) > 0.001) view.SetScale(scale);
             var bounds = shot.Monitor.Bounds;
-            view.WindowRects = windowRects.Select(r =>
+            view.Windows = windows.Select(w =>
             {
+                var r = w.Bounds;
                 var local = new Rect((r.Left - bounds.Left) / scale, (r.Top - bounds.Top) / scale, r.Width / scale, r.Height / scale);
-                return Rect.Intersect(local, new Rect(0, 0, view.Width, view.Height));
-            }).Where(r => !r.IsEmpty && r.Width >= 20 && r.Height >= 20).ToList();
+                return (w.Handle, Rect: Rect.Intersect(local, new Rect(0, 0, view.Width, view.Height)));
+            }).Where(w => !w.Rect.IsEmpty && w.Rect.Width >= 20 && w.Rect.Height >= 20).ToList();
             overlays.Add((window, view));
         }
+        ShowOverlays();
+    }
+
+    /// <summary>Puts the overlays above every other window and the keyboard on the one in use, or else on the one under the pointer.</summary>
+    void ShowOverlays()
+    {
         foreach (var (window, _) in overlays) window.Show(activate: false);
         var cursor = Native.CursorPosition();
-        var front = overlays.FirstOrDefault(o => o.view.Shot.Monitor.Bounds.Contains(cursor.X, cursor.Y));
+        var front = overlays.FirstOrDefault(o => ActiveView is { } active ? o.view == active : o.view.Shot.Monitor.Bounds.Contains(cursor.X, cursor.Y));
         if (front.window is null && overlays.Count > 0) front = overlays[0];
         if (front.window is null) return;
         front.window.Activate();
-        front.view.Focus();
-        Keyboard.Focus(front.view);
+        Keyboard.Focus(front.view.CanvasView ?? (IInputElement)front.view);
+    }
+
+    /// <summary>Shows a capture again that another program has covered. Not while its own save dialog is open.</summary>
+    public void BringToFront()
+    {
+        if (!finished && overlays.All(o => o.window.IsVisible)) ShowOverlays();
     }
 
     public void SelectionBegan(OverlayView view)
@@ -117,7 +130,7 @@ public sealed class CaptureSession
     public void Scroll()
     {
         if (ActiveView is not { } view || view.Selection is not { } rect) return;
-        var request = new RecordRequest(view.Shot.Monitor, rect, view.Scale);
+        var request = new RecordRequest(view.Shot.Monitor, rect, view.Scale, view.SelectedWindow);
         Finish();
         OnScroll?.Invoke(request);
     }
@@ -259,15 +272,8 @@ public sealed class CaptureSession
 
     void SetOverlaysHidden(bool hidden)
     {
-        foreach (var (window, _) in overlays)
-        {
-            if (hidden) window.Hide(); else window.Show(activate: false);
-        }
-        if (!hidden && ActiveView is { } view)
-        {
-            overlays.FirstOrDefault(o => o.view == view).window?.Activate();
-            Keyboard.Focus(view.CanvasView ?? (IInputElement)view);
-        }
+        if (!hidden) { ShowOverlays(); return; }
+        foreach (var (window, _) in overlays) window.Hide();
     }
 
     public void Finish(bool restoreFocus = true)
